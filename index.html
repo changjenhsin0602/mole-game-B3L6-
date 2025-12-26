@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>B3L6 單字打地鼠挑戰</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", Arial, sans-serif; text-align: center; background-color: #eef2f3; margin: 0; padding: 20px; }
+        .container { max-width: 700px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .stats { display: flex; justify-content: space-around; font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #2c3e50; }
+        .target-box { background: #f8f9fa; padding: 20px; border-radius: 10px; border-left: 10px solid #f1c40f; margin-bottom: 20px; }
+        .target-label { color: #7f8c8d; font-size: 16px; }
+        #target-cn { font-size: 32px; color: #2980b9; display: block; margin-top: 5px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
+        .hole { height: 130px; background: #34495e; border-radius: 50% 50% 10% 10%; position: relative; overflow: hidden; border-bottom: 8px solid #2c3e50; }
+        .mole { width: 100%; height: 100%; background: #d35400; position: absolute; top: 100%; transition: top 0.2s cubic-bezier(.17,.67,.83,.67); display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; font-weight: bold; font-size: 18px; text-align: center; border-radius: 50% 50% 0 0; }
+        .mole.up { top: 10%; }
+        .mole:active { transform: scale(0.9); }
+        button { padding: 12px 30px; font-size: 20px; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 50px; transition: 0.3s; }
+        button:hover { background: #2ecc71; box-shadow: 0 5px 15px rgba(46,204,113,0.4); }
+        #record-section { margin-top: 30px; border-top: 2px solid #eee; padding-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>B3L6 單字地鼠王</h1>
+    
+    <div class="stats">
+        <div>得分: <span id="score" style="color:#e67e22">0</span></div>
+        <div>剩餘時間: <span id="time" style="color:#e74c3c">20</span>s</div>
+    </div>
+
+    <div class="target-box">
+        <span class="target-label">目前題目（請點擊對應英文）：</span>
+        <span id="target-cn">點擊開始進行測驗</span>
+    </div>
+
+    <div class="grid">
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+        <div class="hole"><div class="mole" onclick="hit(this)"></div></div>
+    </div>
+
+    <button id="start-btn" onclick="startGame()">開始測驗</button>
+
+    <div id="record-section">
+        <h3>成績登記表</h3>
+        <input type="text" id="player-name" placeholder="輸入姓名">
+        <button onclick="saveScore()" style="padding: 5px 15px; font-size: 14px;">儲存成績</button>
+        <table id="score-table">
+            <thead>
+                <tr>
+                    <th>姓名</th>
+                    <th>總得分</th>
+                    <th>時間</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // 單字資料庫
+    const vocab = [
+        {en: 'behavior', cn: '行為'}, {en: 'signal', cn: '信號'}, {en: 'accident', cn: '意外'},
+        {en: 'improve', cn: '改善'}, {en: 'safety', cn: '安全'}, {en: 'perform', cn: '表演'},
+        {en: 'experiment', cn: '實驗'}, {en: 'subway', cn: '地鐵'}, {en: 'conduct', cn: '執行'},
+        {en: 'goal', cn: '目標'}, {en: 'escalator', cn: '電扶梯'}, {en: 'giant', cn: '巨大的'},
+        {en: 'enormous', cn: '龐大的'}, {en: 'appealing', cn: '吸引人的'}, {en: 'motivate', cn: '激勵'},
+        {en: 'ordinary', cn: '普通的'}, {en: 'activity', cn: '活動'}, {en: 'spark', cn: '火花'},
+        {en: 'positive', cn: '正面的'}, {en: 'for the better', cn: '改善(片語)'}, {en: 'lead to', cn: '導致'},
+        {en: 'head for', cn: '前往'}, {en: 'go up', cn: '上升'}, {en: 'end up', cn: '最終'}
+    ];
+
+    let score = 0;
+    let timeLeft = 20; // 根據需求設定為 20 秒
+    let gameActive = false;
+    let currentTarget = {};
+    const moles = document.querySelectorAll('.mole');
+
+    function startGame() {
+        if(gameActive) return;
+        score = 0;
+        timeLeft = 20;
+        gameActive = true;
+        document.getElementById('score').innerText = score;
+        document.getElementById('time').innerText = timeLeft;
+        document.getElementById('start-btn').disabled = true;
+        
+        nextRound();
+        
+        const timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('time').innerText = timeLeft;
+            if(timeLeft <= 0) {
+                clearInterval(timer);
+                gameActive = false;
+                document.getElementById('start-btn').disabled = false;
+                alert('測驗結束！您的總分是：' + score + ' 分。請在下方登記成績！');
+                moles.forEach(m => m.classList.remove('up'));
+            }
+        }, 1000);
+        
+        showMoles();
+    }
+
+    function nextRound() {
+        currentTarget = vocab[Math.floor(Math.random() * vocab.length)];
+        document.getElementById('target-cn').innerText = currentTarget.cn;
+    }
+
+    function showMoles() {
+        if(!gameActive) return;
+        moles.forEach(m => m.classList.remove('up'));
+        
+        // 隨機選一個坑
+        const randomHole = Math.floor(Math.random() * moles.length);
+        const mole = moles[randomHole];
+        
+        // 50% 機率出正確答案，50% 出干擾項
+        const isCorrect = Math.random() > 0.4;
+        const displayVocab = isCorrect ? currentTarget : vocab[Math.floor(Math.random() * vocab.length)];
+        
+        mole.innerText = displayVocab.en;
+        mole.dataset.en = displayVocab.en;
+        mole.classList.add('up');
+
+        // 地鼠停留時間
+        setTimeout(() => {
+            if(gameActive) showMoles();
+        }, 900);
+    }
+
+    function hit(element) {
+        if(!gameActive || !element.classList.contains('up')) return;
+        
+        if(element.dataset.en === currentTarget.en) {
+            score += 1; // 答對得一分
+            element.style.background = "#2ecc71";
+            nextRound();
+        } else {
+            element.style.background = "#e74c3c";
+        }
+        
+        document.getElementById('score').innerText = score;
+        element.classList.remove('up');
+        setTimeout(() => element.style.background = "#d35400", 200);
+    }
+
+    function saveScore() {
+        const name = document.getElementById('player-name').value;
+        if(!name) { alert('請輸入姓名'); return; }
+        
+        const tableBody = document.querySelector('#score-table tbody');
+        const row = tableBody.insertRow(0);
+        row.insertCell(0).innerText = name;
+        row.insertCell(1).innerText = score;
+        row.insertCell(2).innerText = new Date().toLocaleTimeString();
+        
+        document.getElementById('player-name').value = '';
+        alert('成績已登記！');
+    }
+</script>
+
+</body>
+</html>
